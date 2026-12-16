@@ -1,0 +1,1972 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเช็คชื่อเข้าแถวหน้าเสาธง - ระดับชั้น ชท.2/1</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Sarabun & Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+        }
+        h1, h2, h3, h4, .font-heading {
+            font-family: 'Prompt', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Print styles */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                font-size: 12pt;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-shadow-none {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+            .print-table th, .print-table td {
+                border: 1px solid #cbd5e1 !important;
+                padding: 6px 8px !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 1.2cm;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 pointer-events-none no-print"></div>
+
+    <!-- Top Header Banner -->
+    <header class="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                
+                <!-- Left: College Emblem Upload & Editable System Info -->
+                <div class="flex items-center gap-4">
+                    <!-- College Logo / Emblem Box (Top-Left) -->
+                    <div class="relative group flex-shrink-0">
+                        <input type="file" id="logo-upload-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+                        <div onclick="document.getElementById('logo-upload-input').click()"
+                             title="คลิกเพื่ออัปโหลดหรือเปลี่ยนรูปตราวิทยาลัย"
+                             class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/10 backdrop-blur-sm border-2 border-dashed border-blue-300/70 hover:border-amber-300 flex items-center justify-center overflow-hidden cursor-pointer transition-all duration-200 shadow-inner relative">
+                            
+                            <!-- Default Emblem Placeholder -->
+                            <div id="logo-placeholder" class="flex flex-col items-center justify-center text-center p-1">
+                                <i data-lucide="shield" class="w-7 h-7 sm:w-8 sm:h-8 text-amber-300 mb-0.5"></i>
+                                <span class="text-[9px] sm:text-[10px] leading-tight text-blue-100 font-medium">ใส่ตราวิทยาลัย</span>
+                            </div>
+
+                            <!-- Uploaded Emblem Image -->
+                            <img id="college-logo-img" src="" alt="ตราวิทยาลัย" class="hidden w-full h-full object-contain bg-white p-1">
+
+                            <!-- Hover Overlay -->
+                            <div class="absolute inset-0 bg-slate-900/65 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white no-print">
+                                <i data-lucide="camera" class="w-5 h-5 mb-0.5 text-amber-300"></i>
+                                <span class="text-[10px] font-medium">เปลี่ยนรูป</span>
+                            </div>
+                        </div>
+
+                        <!-- Remove Logo Button (Visible only when custom logo is set) -->
+                        <button id="remove-logo-btn" onclick="removeCollegeLogo(event)" title="ลบรูปตราวิทยาลัย"
+                                class="hidden absolute -top-2 -right-2 bg-rose-500 hover:bg-rose-600 text-white rounded-full p-1 shadow-md transition no-print">
+                            <i data-lucide="x" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+
+                    <!-- System & Class Title -->
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="display-room-badge" class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs sm:text-sm font-bold bg-amber-400 text-blue-950 shadow-sm">
+                                <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                                <span id="header-room-text">ระดับชั้น ชท.2/1</span>
+                            </span>
+                            <span class="text-xs text-blue-200 bg-blue-950/50 px-2.5 py-0.5 rounded-full border border-blue-700/50">
+                                จำนวน <strong id="header-total-count" class="text-white">28</strong> คน
+                            </span>
+                            <button onclick="openHeaderEditModal()" title="แก้ไขชื่อระบบ ชื่อวิทยาลัย และห้องเรียน"
+                                    class="inline-flex items-center gap-1 text-xs text-blue-200 hover:text-white bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg transition no-print">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                <span>แก้ไขข้อมูลหัวเว็บ</span>
+                            </button>
+                        </div>
+                        <h1 id="header-system-title" class="text-lg sm:text-2xl font-bold tracking-tight text-white mt-1 truncate">
+                            ระบบเช็คชื่อเข้าแถวหน้าเสาธง
+                        </h1>
+                        <p id="header-college-name" class="text-xs sm:text-sm text-blue-200 truncate">
+                            วิทยาลัยอาชีวศึกษา / สถานศึกษา
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right: Date Picker & Record Status -->
+                <div class="flex flex-wrap items-center gap-3 bg-blue-950/40 p-3 rounded-2xl border border-blue-700/40 no-print">
+                    <div class="flex flex-col">
+                        <label for="attendance-date" class="text-[11px] text-blue-200 font-medium mb-1 flex items-center gap-1">
+                            <i data-lucide="calendar" class="w-3 h-3 text-amber-300"></i> วันที่เช็คชื่อ
+                        </label>
+                        <input type="date" id="attendance-date" onchange="handleDateChange()"
+                               class="bg-white text-slate-800 text-sm font-medium rounded-xl px-3 py-2 border border-blue-300 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer">
+                    </div>
+                    <div class="flex flex-col justify-between h-full">
+                        <span class="text-[11px] text-blue-200 font-medium mb-1">สถานะข้อมูลวันนี้</span>
+                        <div id="date-status-badge" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span>บันทึกอัตโนมัติ</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Print Only Date Info -->
+                <div class="hidden print-only text-right text-sm">
+                    <p class="font-bold">วันที่เช็คชื่อ: <span id="print-date-text"></span></p>
+                    <p>สรุปยอด: มา <span id="print-present">0</span> | สาย <span id="print-late">0</span> | ลา <span id="print-leave">0</span> | ขาด <span id="print-absent">0</span></p>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Summary Statistics Cards -->
+        <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 no-print">
+            <!-- Total -->
+            <div onclick="filterByStatus('all')" class="cursor-pointer bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:border-blue-400 transition-all flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">ทั้งหมด</p>
+                    <p id="stat-total" class="text-2xl font-bold text-slate-800 mt-0.5">28</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <!-- Present -->
+            <div onclick="filterByStatus('present')" class="cursor-pointer bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:border-emerald-400 transition-all flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-emerald-600">มาเรียน</p>
+                    <p id="stat-present" class="text-2xl font-bold text-emerald-600 mt-0.5">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <!-- Late -->
+            <div onclick="filterByStatus('late')" class="cursor-pointer bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:border-amber-400 transition-all flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-amber-600">มาสาย</p>
+                    <p id="stat-late" class="text-2xl font-bold text-amber-600 mt-0.5">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <i data-lucide="clock" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <!-- Leave -->
+            <div onclick="filterByStatus('leave')" class="cursor-pointer bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:border-sky-400 transition-all flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-sky-600">ลา</p>
+                    <p id="stat-leave" class="text-2xl font-bold text-sky-600 mt-0.5">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <!-- Absent -->
+            <div onclick="filterByStatus('absent')" class="cursor-pointer bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:border-rose-400 transition-all flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-rose-600">ขาดเรียน</p>
+                    <p id="stat-absent" class="text-2xl font-bold text-rose-600 mt-0.5">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                    <i data-lucide="x-circle" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <!-- Unchecked -->
+            <div onclick="filterByStatus('unchecked')" class="cursor-pointer bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:border-slate-400 transition-all flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">ยังไม่เช็ค</p>
+                    <p id="stat-unchecked" class="text-2xl font-bold text-slate-600 mt-0.5">28</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i data-lucide="help-circle" class="w-5 h-5"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Action Toolbar & Search/Filter Controls -->
+        <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-4 no-print">
+            <!-- Top Row: Quick Attendance & Management Tools -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- Left: Quick Check Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="markAllAs('present')" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition">
+                        <i data-lucide="check-check" class="w-4 h-4"></i>
+                        <span>เช็คมาทั้งหมด</span>
+                    </button>
+                    <button onclick="confirmClearToday()" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-3.5 py-2 rounded-xl transition">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>ล้างการเช็คชื่อวันนี้</span>
+                    </button>
+                    <button id="toggle-manage-btn" onclick="toggleManageMode()" class="inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-sm font-medium px-3.5 py-2 rounded-xl transition">
+                        <i data-lucide="user-cog" class="w-4 h-4"></i>
+                        <span>จัดการรายชื่อนักศึกษา</span>
+                    </button>
+                </div>
+
+                <!-- Right: History Stats, Export & Print -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openHistoryModal()" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        <span>สถิติย้อนหลัง</span>
+                    </button>
+                    <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span>ส่งออก CSV / Excel</span>
+                    </button>
+                    <button onclick="printReport()" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>พิมพ์รายงาน</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Manage Mode Banner (Hidden by default) -->
+            <div id="manage-mode-bar" class="hidden bg-indigo-50/80 border border-indigo-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-indigo-900 text-sm">
+                    <i data-lucide="info" class="w-4 h-4 text-indigo-600 flex-shrink-0"></i>
+                    <span><strong>โหมดจัดการรายชื่อ:</strong> คุณสามารถเพิ่มนักศึกษาใหม่ แก้ไขรูปโปรไฟล์ ชื่อ เบอร์โทร อีเมล หรือลบรายชื่อได้</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openStudentModal()" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-sm transition">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>เพิ่มนักศึกษาใหม่</span>
+                    </button>
+                    <button onclick="confirmResetStudents()" class="inline-flex items-center gap-1.5 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold px-3 py-2 rounded-lg transition">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>รีเซ็ตเป็น 28 คนเริ่มต้น</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search & Filter Bar -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                <div class="relative flex-1 max-w-md">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="search-input" oninput="renderTable()" placeholder="ค้นหาเลขที่, รหัส, ชื่อ, เบอร์โทร หรือ อีเมล..."
+                           class="w-full pl-10 pr-9 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                    <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Status Filter Pills -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 text-xs font-medium">
+                    <button onclick="filterByStatus('all')" data-filter="all" class="filter-pill px-3 py-1.5 rounded-lg bg-blue-600 text-white transition whitespace-nowrap">ทั้งหมด</button>
+                    <button onclick="filterByStatus('present')" data-filter="present" class="filter-pill px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">มา</button>
+                    <button onclick="filterByStatus('late')" data-filter="late" class="filter-pill px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">สาย</button>
+                    <button onclick="filterByStatus('leave')" data-filter="leave" class="filter-pill px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">ลา</button>
+                    <button onclick="filterByStatus('absent')" data-filter="absent" class="filter-pill px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">ขาด</button>
+                    <button onclick="filterByStatus('unchecked')" data-filter="unchecked" class="filter-pill px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">ยังไม่เช็ค</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Hidden Quick Photo Upload Input for Individual Student Row -->
+        <input type="file" id="quick-student-photo-input" accept="image/*" class="hidden" onchange="handleQuickStudentPhotoChange(event)">
+
+        <!-- Attendance Student List Table -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden print-shadow-none">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse print-table">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+                            <th class="py-3.5 px-3 sm:px-4 font-semibold text-center w-16">เลขที่</th>
+                            <th class="py-3.5 px-3 sm:px-4 font-semibold w-36">รหัสนักศึกษา</th>
+                            <th class="py-3.5 px-3 sm:px-4 font-semibold min-w-[270px]">รูปโปรไฟล์ / ชื่อ - นามสกุล / ข้อมูลติดต่อ</th>
+                            <th class="py-3.5 px-3 sm:px-4 font-semibold text-center min-w-[260px]">สถานะการเข้าแถว</th>
+                            <th class="py-3.5 px-3 sm:px-4 font-semibold min-w-[160px]">หมายเหตุ</th>
+                            <th id="th-manage" class="py-3.5 px-3 sm:px-4 font-semibold text-center w-24 hidden no-print">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-table-body" class="divide-y divide-slate-100 text-sm">
+                        <!-- Student rows will be injected dynamically by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State when search/filter has 0 results -->
+            <div id="empty-state" class="hidden py-12 px-4 text-center">
+                <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="search-x" class="w-7 h-7"></i>
+                </div>
+                <p class="text-slate-600 font-medium">ไม่พบรายชื่อนักศึกษาที่ตรงกับเงื่อนไขการค้นหา</p>
+                <button onclick="resetFilters()" class="mt-3 text-sm text-blue-600 hover:underline font-medium">ล้างตัวกรองทั้งหมด</button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>ระบบเช็คชื่อเข้าแถวหน้าเสาธง • ข้อมูลและรูปภาพทั้งหมดถูกบีบอัดและบันทึกอัตโนมัติในเบราว์เซอร์ของคุณ</p>
+            <p id="footer-room-info" class="font-medium text-slate-600">ระดับชั้น ชท.2/1 (28 คน)</p>
+        </div>
+    </footer>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- 1. Edit Header Info Modal -->
+    <div id="header-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-5 h-5 text-blue-600"></i>
+                    <span>แก้ไขข้อมูลหัวเว็บไซต์</span>
+                </h3>
+                <button onclick="closeHeaderEditModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveHeaderSettings(event)" class="space-y-4 mt-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อหัวข้อระบบ</label>
+                    <input type="text" id="input-system-title" required
+                           class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อวิทยาลัย / สถานศึกษา</label>
+                    <input type="text" id="input-college-name" required
+                           class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อห้องเรียน / ระดับชั้น</label>
+                    <input type="text" id="input-room-name" required
+                           class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeHeaderEditModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">ยกเลิก</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-sm transition">บันทึกการเปลี่ยนแปลง</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Add/Edit Student & Personal Info + Profile Photo Modal -->
+    <div id="student-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 id="student-modal-title" class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="user-cog" class="w-5 h-5 text-indigo-600"></i>
+                    <span>ข้อมูลส่วนตัวนักศึกษา</span>
+                </h3>
+                <button onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveStudent(event)" class="space-y-4 mt-4">
+                <input type="hidden" id="edit-student-original-id">
+                <input type="file" id="modal-student-photo-input" accept="image/*" class="hidden" onchange="handleModalStudentPhotoChange(event)">
+
+                <!-- Student Profile Photo Uploader in Modal -->
+                <div class="flex flex-col items-center justify-center bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+                    <div class="relative group">
+                        <div onclick="document.getElementById('modal-student-photo-input').click()"
+                             class="w-24 h-24 rounded-full bg-indigo-100 border-2 border-dashed border-indigo-300 hover:border-indigo-600 flex items-center justify-center overflow-hidden cursor-pointer shadow-sm relative transition">
+                            <img id="modal-student-photo-preview" src="" alt="รูปโปรไฟล์" class="hidden w-full h-full object-cover">
+                            <div id="modal-student-photo-placeholder" class="flex flex-col items-center justify-center text-indigo-500">
+                                <i data-lucide="user" class="w-9 h-9"></i>
+                            </div>
+                            <div class="absolute inset-0 bg-slate-900/55 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white">
+                                <i data-lucide="camera" class="w-5 h-5 mb-0.5 text-amber-300"></i>
+                                <span class="text-[10px] font-medium">เลือกรูป</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 mt-3">
+                        <button type="button" onclick="document.getElementById('modal-student-photo-input').click()"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shadow-sm transition">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                            <span>อัปโหลดรูปโปรไฟล์</span>
+                        </button>
+                        <button type="button" id="modal-remove-photo-btn" onclick="removeModalStudentPhoto()"
+                                class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-medium transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>ลบรูป</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">เลขที่</label>
+                        <input type="number" id="input-student-no" min="1" required
+                               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสนักศึกษา</label>
+                        <input type="text" id="input-student-code" required placeholder="เช่น 68219100001"
+                               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">คำนำหน้า - ชื่อ - นามสกุล</label>
+                    <input type="text" id="input-student-name" required placeholder="เช่น นางสาวกวินตรา ยาผา"
+                           class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-100">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1 flex items-center gap-1">
+                            <i data-lucide="phone" class="w-3.5 h-3.5 text-emerald-600"></i> เบอร์โทรศัพท์
+                        </label>
+                        <input type="tel" id="input-student-phone" placeholder="เช่น 081-234-5678"
+                               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1 flex items-center gap-1">
+                            <i data-lucide="mail" class="w-3.5 h-3.5 text-blue-600"></i> อีเมล
+                        </label>
+                        <input type="email" id="input-student-email" placeholder="เช่น student@email.com"
+                               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeStudentModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">ยกเลิก</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm transition">บันทึกข้อมูล</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. Photo Lightbox / Preview Modal -->
+    <div id="photo-preview-modal" onclick="closePhotoPreviewModal()" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[70] hidden items-center justify-center p-4 no-print">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 text-center space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="text-left">
+                    <h4 id="preview-photo-name" class="font-bold text-slate-800 text-base"></h4>
+                    <p id="preview-photo-code" class="text-xs text-slate-500 font-mono"></p>
+                </div>
+                <button onclick="closePhotoPreviewModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-xl bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="w-56 h-56 mx-auto rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shadow-inner flex items-center justify-center">
+                <img id="preview-photo-img" src="" alt="รูปโปรไฟล์นักศึกษา" class="w-full h-full object-cover">
+            </div>
+            <div class="flex items-center justify-center gap-2 pt-1">
+                <button id="preview-change-photo-btn" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+                    <i data-lucide="camera" class="w-4 h-4"></i>
+                    <span>เปลี่ยนรูปโปรไฟล์</span>
+                </button>
+                <button id="preview-remove-photo-btn" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>ลบรูป</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Custom Confirm Dialog Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center">
+            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-800">ยืนยันการทำรายการ</h3>
+            <p id="confirm-message" class="text-sm text-slate-500 mt-1.5">คุณต้องการดำเนินการต่อใช่หรือไม่?</p>
+            <div class="flex items-center justify-center gap-3 mt-6">
+                <button onclick="closeConfirmModal()" class="flex-1 px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">ยกเลิก</button>
+                <button id="confirm-ok-btn" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Historical Attendance Statistics Modal -->
+    <div id="history-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-2 sm:p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 px-6 py-4 text-white flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-amber-400/20 border border-amber-300/30 rounded-xl">
+                        <i data-lucide="bar-chart-3" class="w-6 h-6 text-amber-300"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-bold leading-tight">สถิติการเข้าแถวย้อนหลัง</h3>
+                        <p id="history-subtitle" class="text-xs text-blue-200">ระดับชั้น ชท.2/1 • สรุปผลสะสมรายบุคคลและรายวัน</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="exportHistoryCSV()" class="hidden sm:inline-flex items-center gap-1.5 bg-teal-500 hover:bg-teal-600 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>ส่งออกสถิติ CSV</span>
+                    </button>
+                    <button onclick="closeHistoryModal()" class="text-white/80 hover:text-white bg-white/10 hover:bg-white/20 p-2 rounded-xl transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filter & Recorded Dates Bar -->
+            <div class="bg-slate-50 border-b border-slate-200 px-6 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 flex-shrink-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold text-slate-600 flex items-center gap-1">
+                        <i data-lucide="filter" class="w-3.5 h-3.5 text-indigo-600"></i> ช่วงเวลา:
+                    </span>
+                    <select id="history-filter-mode" onchange="handleHistoryFilterModeChange()"
+                            class="text-xs font-medium bg-white border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="all">ทั้งหมดที่บันทึกไว้</option>
+                        <option value="month">รายเดือน</option>
+                        <option value="range">กำหนดช่วงวันที่</option>
+                    </select>
+
+                    <!-- Month Picker -->
+                    <div id="history-month-box" class="hidden items-center gap-1.5">
+                        <input type="month" id="history-month-input" onchange="renderHistoryStats()"
+                               class="text-xs font-medium bg-white border border-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <!-- Date Range Picker -->
+                    <div id="history-range-box" class="hidden flex-wrap items-center gap-1.5">
+                        <input type="date" id="history-start-date" onchange="renderHistoryStats()"
+                               class="text-xs font-medium bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <span class="text-xs text-slate-400">ถึง</span>
+                        <input type="date" id="history-end-date" onchange="renderHistoryStats()"
+                               class="text-xs font-medium bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <!-- Quick Jump to Recorded Dates -->
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
+                    <span class="text-xs font-semibold text-slate-500 whitespace-nowrap">วันที่บันทึกแล้ว:</span>
+                    <div id="recorded-dates-chips" class="flex items-center gap-1.5">
+                        <!-- Date chips injected dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable Content -->
+            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                <!-- Overall Summary Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-3.5">
+                        <p class="text-[11px] font-semibold text-indigo-700">วันที่เช็คชื่อทั้งหมด</p>
+                        <p class="text-2xl font-bold text-indigo-900 mt-1"><span id="hist-total-days">0</span> <span class="text-xs font-normal text-indigo-600">วัน</span></p>
+                    </div>
+                    <div class="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-3.5">
+                        <p class="text-[11px] font-semibold text-blue-700">อัตราเข้าแถวเฉลี่ย</p>
+                        <p class="text-2xl font-bold text-blue-900 mt-1" id="hist-avg-rate">0%</p>
+                    </div>
+                    <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5">
+                        <p class="text-[11px] font-semibold text-emerald-700">รวมมาเรียน</p>
+                        <p class="text-2xl font-bold text-emerald-700 mt-1"><span id="hist-sum-present">0</span> <span class="text-xs font-normal">ครั้ง</span></p>
+                    </div>
+                    <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-3.5">
+                        <p class="text-[11px] font-semibold text-amber-700">รวมมาสาย</p>
+                        <p class="text-2xl font-bold text-amber-700 mt-1"><span id="hist-sum-late">0</span> <span class="text-xs font-normal">ครั้ง</span></p>
+                    </div>
+                    <div class="bg-sky-50/70 border border-sky-200/80 rounded-2xl p-3.5">
+                        <p class="text-[11px] font-semibold text-sky-700">รวมลา</p>
+                        <p class="text-2xl font-bold text-sky-700 mt-1"><span id="hist-sum-leave">0</span> <span class="text-xs font-normal">ครั้ง</span></p>
+                    </div>
+                    <div class="bg-rose-50/70 border border-rose-200/80 rounded-2xl p-3.5">
+                        <p class="text-[11px] font-semibold text-rose-700">รวมขาดเรียน</p>
+                        <p class="text-2xl font-bold text-rose-700 mt-1"><span id="hist-sum-absent">0</span> <span class="text-xs font-normal">ครั้ง</span></p>
+                    </div>
+                </div>
+
+                <!-- Individual Student History Table -->
+                <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+                                    <th class="py-3 px-3 text-center w-14">เลขที่</th>
+                                    <th class="py-3 px-3 w-32">รหัสนักศึกษา</th>
+                                    <th class="py-3 px-3 min-w-[230px]">ชื่อ - นามสกุล</th>
+                                    <th class="py-3 px-2 text-center text-emerald-700 w-16">มา</th>
+                                    <th class="py-3 px-2 text-center text-amber-700 w-16">สาย</th>
+                                    <th class="py-3 px-2 text-center text-sky-700 w-16">ลา</th>
+                                    <th class="py-3 px-2 text-center text-rose-700 w-16">ขาด</th>
+                                    <th class="py-3 px-3 min-w-[170px]">เปอร์เซ็นต์เข้าแถว</th>
+                                    <th class="py-3 px-3 text-center w-24">ประวัติรายวัน</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table-body" class="divide-y divide-slate-100 text-sm">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Export Footer -->
+            <div class="sm:hidden bg-slate-50 border-t border-slate-200 px-4 py-3 flex justify-end">
+                <button onclick="exportHistoryCSV()" class="w-full inline-flex items-center justify-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>ส่งออกสถิติย้อนหลัง CSV</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Student Daily Detail Log Modal -->
+    <div id="student-log-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            <div class="bg-slate-800 px-5 py-4 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div id="student-log-avatar" class="w-10 h-10 rounded-full bg-slate-700 overflow-hidden flex items-center justify-center flex-shrink-0 border border-slate-600">
+                        <i data-lucide="user" class="w-5 h-5 text-slate-300"></i>
+                    </div>
+                    <div>
+                        <h4 id="student-log-title" class="font-bold text-base">ประวัติการเข้าแถวรายบุคคล</h4>
+                        <p id="student-log-subtitle" class="text-xs text-slate-300 mt-0.5"></p>
+                    </div>
+                </div>
+                <button onclick="closeStudentLogModal()" class="text-slate-300 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="student-log-body" class="p-5 overflow-y-auto space-y-2 text-sm">
+                <!-- Daily logs injected dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // ==================== DEFAULT DATA (ชท.2/1 - 28 คน) ====================
+        const DEFAULT_STUDENTS = [
+            { id: 's1', no: 1, code: '68219100001', name: 'นางสาวกวินตรา ยาผา', email: '', phone: '', photo: '' },
+            { id: 's2', no: 2, code: '68219100003', name: 'นางสาวกัลยา พันชั่ง', email: '', phone: '', photo: '' },
+            { id: 's3', no: 3, code: '68219100004', name: 'นางสาวเกษรา ทิพย์ปัญญา', email: '', phone: '', photo: '' },
+            { id: 's4', no: 4, code: '68219100005', name: 'นายชวภณ กันหาวาปี', email: '', phone: '', photo: '' },
+            { id: 's5', no: 5, code: '68219100006', name: 'นางสาวเชอรี่ -', email: '', phone: '', photo: '' },
+            { id: 's6', no: 6, code: '68219100007', name: 'นางสาวซานซาน -', email: '', phone: '', photo: '' },
+            { id: 's7', no: 7, code: '68219100008', name: 'นางสาวญานิศา ป่านเหลือง', email: '', phone: '', photo: '' },
+            { id: 's8', no: 8, code: '68219100009', name: 'นางสาวฐิติกานต์ ขุนสัน', email: '', phone: '', photo: '' },
+            { id: 's9', no: 9, code: '68219100010', name: 'นายฐิติคุณ ใจเอื้อ', email: '', phone: '', photo: '' },
+            { id: 's10', no: 10, code: '68219100011', name: 'นายณัฐพล ไชยเพ็ชร', email: '', phone: '', photo: '' },
+            { id: 's11', no: 11, code: '68219100012', name: 'นายณัฐภาส เลื่อนฉวี', email: '', phone: '', photo: '' },
+            { id: 's12', no: 12, code: '68219100013', name: 'นายณัฐภูมิ อุปถัมภ์', email: '', phone: '', photo: '' },
+            { id: 's13', no: 13, code: '68219100014', name: 'นายณัฐวัศ สุวรรณน้อย', email: '', phone: '', photo: '' },
+            { id: 's14', no: 14, code: '68219100015', name: 'นางสาวณิชาภัทร ณ นคร', email: '', phone: '', photo: '' },
+            { id: 's15', no: 15, code: '68219100016', name: 'นายทะนงศักดิ์ มะลิซ้อน', email: '', phone: '', photo: '' },
+            { id: 's16', no: 16, code: '68219100017', name: 'นายเทวินทร์ สมสิน', email: '', phone: '', photo: '' },
+            { id: 's17', no: 17, code: '68219100018', name: 'นายธนกฤต บุญก่อเกื้อ', email: '', phone: '', photo: '' },
+            { id: 's18', no: 18, code: '68219100019', name: 'นายธนกฤต แย้มแก้ว', email: '', phone: '', photo: '' },
+            { id: 's19', no: 19, code: '68219100020', name: 'นายธรรมรักษ์ ลิ่มสกุล', email: '', phone: '', photo: '' },
+            { id: 's20', no: 20, code: '68219100021', name: 'นางสาวธัญทิพ แพใหญ่', email: '', phone: '', photo: '' },
+            { id: 's21', no: 21, code: '68219100022', name: 'นางสาวธัญลักษณ์ โยมแก้ว', email: '', phone: '', photo: '' },
+            { id: 's22', no: 22, code: '68219100023', name: 'นายธีรศักดิ์ นายธีรศักดิ์', email: '', phone: '', photo: '' },
+            { id: 's23', no: 23, code: '68219100024', name: 'นายธีระศักดิ์ ทวีบุญรุ่งเรือง', email: '', phone: '', photo: '' },
+            { id: 's24', no: 24, code: '68219100025', name: 'นายนรวัฒน์ สง่าพล', email: '', phone: '', photo: '' },
+            { id: 's25', no: 25, code: '68219100026', name: 'นายปภาวิน เพชรประดับ', email: '', phone: '', photo: '' },
+            { id: 's26', no: 26, code: '68219100027', name: 'นางสาวปภาวี ศรีวารินทร์', email: '', phone: '', photo: '' },
+            { id: 's27', no: 27, code: '68219100029', name: 'นางสาวปัทมาภรณ์ ประจันบาน', email: '', phone: '', photo: '' },
+            { id: 's28', no: 28, code: '68219100030', name: 'นายสันติสุข แสงทอง', email: '', phone: '', photo: '' }
+        ];
+
+        const STORAGE_KEYS = {
+            STUDENTS: 'attendance_ct2_1_v4_students',
+            ATTENDANCE: 'ct2_1_attendance_v1',
+            SETTINGS: 'ct2_1_settings_v1',
+            LOGO: 'ct2_1_logo_v1'
+        };
+
+        // ==================== APPLICATION STATE ====================
+        let students = [];
+        let attendanceRecords = {}; // { 'YYYY-MM-DD': { 's1': { status: 'present', note: '' } } }
+        let appSettings = {
+            systemTitle: 'ระบบเช็คชื่อเข้าแถวหน้าเสาธง',
+            collegeName: 'วิทยาลัยอาชีวศึกษา / สถานศึกษา',
+            roomName: 'ระดับชั้น ชท.2/1'
+        };
+        let currentDate = '';
+        let currentFilter = 'all';
+        let isManageMode = false;
+        let quickPhotoTargetStudentId = null;
+        let modalTempStudentPhoto = '';
+
+        // ==================== INITIALIZATION ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            // Set today's date in YYYY-MM-DD local format
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            currentDate = `${yyyy}-${mm}-${dd}`;
+
+            const dateInput = document.getElementById('attendance-date');
+            dateInput.value = currentDate;
+
+            loadDataFromStorage();
+            applyHeaderSettingsToUI();
+            loadCollegeLogoFromStorage();
+            renderTable();
+            updateStats();
+            lucide.createIcons();
+        });
+
+        // ==================== IMAGE COMPRESSION HELPER ====================
+        /**
+         * บีบอัดและปรับขนาดรูปภาพอัตโนมัติด้วย Canvas เพื่อให้เก็บใน localStorage ได้อย่างปลอดภัยและรวดเร็ว
+         */
+        function compressImageFile(file, maxSize = 200, quality = 0.82, keepTransparency = false) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > maxSize || height > maxSize) {
+                            if (width > height) {
+                                height = Math.round((height * maxSize) / width);
+                                width = maxSize;
+                            } else {
+                                width = Math.round((width * maxSize) / height);
+                                height = maxSize;
+                            }
+                        }
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+
+                        if (!keepTransparency) {
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(0, 0, width, height);
+                        }
+
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const mimeType = keepTransparency ? 'image/png' : 'image/jpeg';
+                        const dataUrl = canvas.toDataURL(mimeType, quality);
+                        resolve(dataUrl);
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // ==================== LOCAL STORAGE MANAGEMENT ====================
+        function loadDataFromStorage() {
+            try {
+                const savedStudents = localStorage.getItem(STORAGE_KEYS.STUDENTS);
+                if (savedStudents) {
+                    students = JSON.parse(savedStudents).map(s => ({
+                        email: '',
+                        phone: '',
+                        photo: '',
+                        ...s
+                    }));
+                } else {
+                    students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
+                    saveStudentsToStorage();
+                }
+
+                const savedAttendance = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
+                if (savedAttendance) {
+                    attendanceRecords = JSON.parse(savedAttendance);
+                }
+
+                const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+                if (savedSettings) {
+                    appSettings = { ...appSettings, ...JSON.parse(savedSettings) };
+                }
+            } catch (err) {
+                console.error('Error loading from localStorage:', err);
+                students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
+            }
+        }
+
+        function saveStudentsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+                return true;
+            } catch (err) {
+                console.error('Storage quota error:', err);
+                showToast('พื้นที่จัดเก็บในเบราว์เซอร์เต็ม กรุณาลบรูปบางส่วนออก', 'error');
+                return false;
+            }
+        }
+
+        function saveAttendanceToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(attendanceRecords));
+                const badge = document.getElementById('date-status-badge');
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>บันทึกแล้ว (${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })})</span>`;
+            } catch (err) {
+                showToast('ไม่สามารถบันทึกข้อมูลได้ พื้นที่จัดเก็บเต็ม', 'error');
+            }
+        }
+
+        function saveSettingsToStorage() {
+            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(appSettings));
+        }
+
+        // ==================== COLLEGE LOGO UPLOAD ====================
+        async function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น (PNG, JPG, WEBP)', 'error');
+                return;
+            }
+
+            try {
+                // Keep PNG transparency if PNG/WebP for nice college crest
+                const keepAlpha = file.type === 'image/png' || file.type === 'image/webp';
+                const compressedDataUrl = await compressImageFile(file, 220, 0.85, keepAlpha);
+                localStorage.setItem(STORAGE_KEYS.LOGO, compressedDataUrl);
+                displayCollegeLogo(compressedDataUrl);
+                showToast('อัปโหลดรูปตราวิทยาลัยเรียบร้อยแล้ว', 'success');
+            } catch (err) {
+                showToast('ไม่สามารถอัปโหลดรูปตราวิทยาลัยได้ (ไฟล์อาจใหญ่เกินไป)', 'error');
+            }
+            event.target.value = '';
+        }
+
+        function loadCollegeLogoFromStorage() {
+            const savedLogo = localStorage.getItem(STORAGE_KEYS.LOGO);
+            if (savedLogo) {
+                displayCollegeLogo(savedLogo);
+            }
+        }
+
+        function displayCollegeLogo(dataUrl) {
+            const img = document.getElementById('college-logo-img');
+            const placeholder = document.getElementById('logo-placeholder');
+            const removeBtn = document.getElementById('remove-logo-btn');
+
+            img.src = dataUrl;
+            img.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+            removeBtn.classList.remove('hidden');
+        }
+
+        function removeCollegeLogo(event) {
+            event.stopPropagation();
+            localStorage.removeItem(STORAGE_KEYS.LOGO);
+            const img = document.getElementById('college-logo-img');
+            const placeholder = document.getElementById('logo-placeholder');
+            const removeBtn = document.getElementById('remove-logo-btn');
+
+            img.src = '';
+            img.classList.add('hidden');
+            placeholder.classList.remove('hidden');
+            removeBtn.classList.add('hidden');
+            showToast('ลบรูปตราวิทยาลัยกลับเป็นค่าเริ่มต้นแล้ว', 'info');
+        }
+
+        // ==================== STUDENT PROFILE PHOTO HANDLERS ====================
+        function getStudentInitials(name) {
+            if (!name) return '?';
+            const cleaned = name
+                .replace(/^(นางสาว|นาย|เด็กชาย|เด็กหญิง|น\.ส\.|ด\.ช\.|ด\.ญ\.)\s*/g, '')
+                .trim();
+            return cleaned ? cleaned.charAt(0) : name.charAt(0);
+        }
+
+        function triggerQuickStudentPhotoUpload(studentId, event) {
+            if (event) event.stopPropagation();
+            quickPhotoTargetStudentId = studentId;
+            const input = document.getElementById('quick-student-photo-input');
+            input.value = '';
+            input.click();
+        }
+
+        async function handleQuickStudentPhotoChange(event) {
+            const file = event.target.files[0];
+            if (!file || !quickPhotoTargetStudentId) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น', 'error');
+                return;
+            }
+
+            try {
+                const compressed = await compressImageFile(file, 200, 0.80, false);
+                const idx = students.findIndex(s => s.id === quickPhotoTargetStudentId);
+                if (idx !== -1) {
+                    const prevPhoto = students[idx].photo;
+                    students[idx].photo = compressed;
+                    if (saveStudentsToStorage()) {
+                        renderTable();
+                        showToast(`อัปเดตรูปโปรไฟล์ของ ${students[idx].name} เรียบร้อย`, 'success');
+                    } else {
+                        students[idx].photo = prevPhoto;
+                    }
+                }
+            } catch (err) {
+                showToast('เกิดข้อผิดพลาดในการประมวลผลรูปภาพ', 'error');
+            }
+            quickPhotoTargetStudentId = null;
+            event.target.value = '';
+        }
+
+        function handleStudentAvatarClick(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+
+            if (student.photo) {
+                openPhotoPreviewModal(student);
+            } else {
+                triggerQuickStudentPhotoUpload(studentId);
+            }
+        }
+
+        function openPhotoPreviewModal(student) {
+            document.getElementById('preview-photo-name').textContent = `เลขที่ ${student.no} • ${student.name}`;
+            document.getElementById('preview-photo-code').textContent = `รหัสประจำตัว: ${student.code}`;
+            document.getElementById('preview-photo-img').src = student.photo;
+
+            const changeBtn = document.getElementById('preview-change-photo-btn');
+            changeBtn.onclick = () => {
+                closePhotoPreviewModal();
+                triggerQuickStudentPhotoUpload(student.id);
+            };
+
+            const removeBtn = document.getElementById('preview-remove-photo-btn');
+            removeBtn.onclick = () => {
+                const idx = students.findIndex(s => s.id === student.id);
+                if (idx !== -1) {
+                    students[idx].photo = '';
+                    saveStudentsToStorage();
+                    renderTable();
+                    closePhotoPreviewModal();
+                    showToast(`ลบรูปโปรไฟล์ของ ${student.name} แล้ว`, 'info');
+                }
+            };
+
+            const modal = document.getElementById('photo-preview-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closePhotoPreviewModal() {
+            const modal = document.getElementById('photo-preview-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==================== HEADER SETTINGS MODAL ====================
+        function openHeaderEditModal() {
+            document.getElementById('input-system-title').value = appSettings.systemTitle;
+            document.getElementById('input-college-name').value = appSettings.collegeName;
+            document.getElementById('input-room-name').value = appSettings.roomName;
+            const modal = document.getElementById('header-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeHeaderEditModal() {
+            const modal = document.getElementById('header-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveHeaderSettings(e) {
+            e.preventDefault();
+            appSettings.systemTitle = document.getElementById('input-system-title').value.trim();
+            appSettings.collegeName = document.getElementById('input-college-name').value.trim();
+            appSettings.roomName = document.getElementById('input-room-name').value.trim();
+            saveSettingsToStorage();
+            applyHeaderSettingsToUI();
+            closeHeaderEditModal();
+            showToast('บันทึกข้อมูลหัวเว็บไซต์เรียบร้อยแล้ว', 'success');
+        }
+
+        function applyHeaderSettingsToUI() {
+            document.getElementById('header-system-title').textContent = appSettings.systemTitle;
+            document.getElementById('header-college-name').textContent = appSettings.collegeName;
+            document.getElementById('header-room-text').textContent = appSettings.roomName;
+            document.getElementById('header-total-count').textContent = students.length;
+            document.getElementById('footer-room-info').textContent = `${appSettings.roomName} (${students.length} คน)`;
+            document.title = `${appSettings.systemTitle} - ${appSettings.roomName}`;
+        }
+
+        // ==================== ATTENDANCE LOGIC ====================
+        function handleDateChange() {
+            currentDate = document.getElementById('attendance-date').value;
+            renderTable();
+            updateStats();
+            showToast(`โหลดข้อมูลวันที่ ${formatThaiDate(currentDate)}`, 'info');
+        }
+
+        function getDayRecord() {
+            if (!attendanceRecords[currentDate]) {
+                attendanceRecords[currentDate] = {};
+            }
+            return attendanceRecords[currentDate];
+        }
+
+        function setAttendanceStatus(studentId, status) {
+            const dayRecord = getDayRecord();
+            if (!dayRecord[studentId]) {
+                dayRecord[studentId] = { status: '', note: '' };
+            }
+            // Toggle off if clicking the same status again
+            if (dayRecord[studentId].status === status) {
+                dayRecord[studentId].status = '';
+            } else {
+                dayRecord[studentId].status = status;
+            }
+            saveAttendanceToStorage();
+            renderTable();
+            updateStats();
+        }
+
+        function setAttendanceNote(studentId, noteText) {
+            const dayRecord = getDayRecord();
+            if (!dayRecord[studentId]) {
+                dayRecord[studentId] = { status: '', note: '' };
+            }
+            dayRecord[studentId].note = noteText;
+            saveAttendanceToStorage();
+        }
+
+        function markAllAs(status) {
+            const dayRecord = getDayRecord();
+            students.forEach(s => {
+                if (!dayRecord[s.id]) {
+                    dayRecord[s.id] = { status: status, note: '' };
+                } else {
+                    dayRecord[s.id].status = status;
+                }
+            });
+            saveAttendanceToStorage();
+            renderTable();
+            updateStats();
+            showToast('เช็คสถานะ "มาเรียน" ให้ทั้งห้องเรียบร้อยแล้ว', 'success');
+        }
+
+        function confirmClearToday() {
+            openConfirmModal(
+                'ล้างข้อมูลการเช็คชื่อวันนี้?',
+                `คุณต้องการรีเซ็ตสถานะการเช็คชื่อทั้งหมดของวันที่ ${formatThaiDate(currentDate)} ใช่หรือไม่?`,
+                () => {
+                    attendanceRecords[currentDate] = {};
+                    saveAttendanceToStorage();
+                    renderTable();
+                    updateStats();
+                    showToast('ล้างข้อมูลการเช็คชื่อวันนี้เรียบร้อยแล้ว', 'info');
+                }
+            );
+        }
+
+        // ==================== TABLE RENDERING & FILTERING ====================
+        function filterByStatus(status) {
+            currentFilter = status;
+            document.querySelectorAll('.filter-pill').forEach(btn => {
+                if (btn.dataset.filter === status) {
+                    btn.className = 'filter-pill px-3 py-1.5 rounded-lg bg-blue-600 text-white transition whitespace-nowrap shadow-sm';
+                } else {
+                    btn.className = 'filter-pill px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap';
+                }
+            });
+            renderTable();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            renderTable();
+        }
+
+        function resetFilters() {
+            document.getElementById('search-input').value = '';
+            filterByStatus('all');
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('student-table-body');
+            const emptyState = document.getElementById('empty-state');
+            const searchInput = document.getElementById('search-input');
+            const clearSearchBtn = document.getElementById('clear-search-btn');
+            const query = searchInput.value.trim().toLowerCase();
+
+            if (query.length > 0) {
+                clearSearchBtn.classList.remove('hidden');
+            } else {
+                clearSearchBtn.classList.add('hidden');
+            }
+
+            const dayRecord = getDayRecord();
+
+            // Sort students by number ascending
+            const sortedStudents = [...students].sort((a, b) => Number(a.no) - Number(b.no));
+
+            const filteredStudents = sortedStudents.filter(s => {
+                const rec = dayRecord[s.id] || { status: '', note: '' };
+                const status = rec.status || 'unchecked';
+
+                // Status filter
+                if (currentFilter !== 'all' && status !== currentFilter) {
+                    return false;
+                }
+
+                // Search query filter
+                if (query) {
+                    const matchNo = String(s.no).includes(query);
+                    const matchCode = s.code.toLowerCase().includes(query);
+                    const matchName = s.name.toLowerCase().includes(query);
+                    const matchPhone = (s.phone || '').toLowerCase().includes(query);
+                    const matchEmail = (s.email || '').toLowerCase().includes(query);
+                    return matchNo || matchCode || matchName || matchPhone || matchEmail;
+                }
+                return true;
+            });
+
+            if (filteredStudents.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            const rowsHtml = filteredStudents.map(student => {
+                const rec = dayRecord[student.id] || { status: '', note: '' };
+                const st = rec.status;
+                const initials = getStudentInitials(student.name);
+
+                // Row background subtle highlight based on status
+                let rowBg = 'hover:bg-slate-50/90';
+                if (st === 'present') rowBg = 'bg-emerald-50/30 hover:bg-emerald-50/60';
+                else if (st === 'late') rowBg = 'bg-amber-50/30 hover:bg-amber-50/60';
+                else if (st === 'leave') rowBg = 'bg-sky-50/30 hover:bg-sky-50/60';
+                else if (st === 'absent') rowBg = 'bg-rose-50/40 hover:bg-rose-50/70';
+
+                // Avatar HTML (Uploaded Photo or Initials Badge with Quick Camera Trigger)
+                const avatarHtml = student.photo
+                    ? `<div class="relative group/avatar flex-shrink-0">
+                           <img src="${student.photo}" alt="${escapeHtml(student.name)}"
+                                onclick="handleStudentAvatarClick('${student.id}')"
+                                title="คลิกเพื่อดูรูปขนาดใหญ่ หรือเปลี่ยนรูป"
+                                class="w-11 h-11 rounded-full object-cover border-2 border-indigo-200 shadow-sm cursor-pointer hover:ring-2 hover:ring-indigo-500 transition">
+                           <button type="button" onclick="triggerQuickStudentPhotoUpload('${student.id}', event)"
+                                   title="เปลี่ยนรูปโปรไฟล์"
+                                   class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow opacity-90 group-hover/avatar:opacity-100 transition no-print">
+                               <i data-lucide="camera" class="w-2.5 h-2.5"></i>
+                           </button>
+                       </div>`
+                    : `<div onclick="triggerQuickStudentPhotoUpload('${student.id}', event)"
+                            title="คลิกเพื่อเพิ่มรูปโปรไฟล์นักเรียน"
+                            class="relative group/avatar w-11 h-11 rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 border border-indigo-200/80 text-indigo-700 font-bold text-sm flex items-center justify-center flex-shrink-0 cursor-pointer hover:border-indigo-500 hover:shadow-sm transition">
+                           <span>${escapeHtml(initials)}</span>
+                           <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white border border-slate-200 text-slate-500 group-hover/avatar:bg-indigo-600 group-hover/avatar:text-white group-hover/avatar:border-indigo-600 flex items-center justify-center shadow-xs transition no-print">
+                               <i data-lucide="camera" class="w-2.5 h-2.5"></i>
+                           </span>
+                       </div>`;
+
+                return `
+                <tr class="${rowBg} transition-colors">
+                    <td class="py-3 px-3 sm:px-4 text-center font-semibold text-slate-700">
+                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
+                            ${student.no}
+                        </span>
+                    </td>
+                    <td class="py-3 px-3 sm:px-4 font-mono text-xs sm:text-sm text-slate-600">
+                        ${escapeHtml(student.code)}
+                    </td>
+                    <td class="py-3 px-3 sm:px-4">
+                        <div class="flex items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-3 min-w-0">
+                                ${avatarHtml}
+                                <div class="min-w-0">
+                                    <div class="font-medium text-slate-800 truncate">${escapeHtml(student.name)}</div>
+                                    <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
+                                        ${student.phone
+                                            ? `<span class="inline-flex items-center gap-1 text-emerald-700"><i data-lucide="phone" class="w-3 h-3"></i> ${escapeHtml(student.phone)}</span>`
+                                            : ''}
+                                        ${student.email
+                                            ? `<span class="inline-flex items-center gap-1 text-blue-700"><i data-lucide="mail" class="w-3 h-3"></i> ${escapeHtml(student.email)}</span>`
+                                            : ''}
+                                        ${!student.phone && !student.email
+                                            ? `<span class="text-slate-400 italic no-print">คลิกไอคอนด้านขวาเพื่อเพิ่มเบอร์/อีเมล</span>`
+                                            : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            <button onclick="openStudentModal('${student.id}')" title="แก้ไขข้อมูลส่วนตัว (รูปภาพ / อีเมล / เบอร์โทร)"
+                                    class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition flex-shrink-0 no-print">
+                                <i data-lucide="contact" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                    <td class="py-3 px-3 sm:px-4">
+                        <!-- Interactive Buttons (Screen) -->
+                        <div class="flex items-center justify-center gap-1.5 no-print">
+                            <button onclick="setAttendanceStatus('${student.id}', 'present')"
+                                    class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                                        st === 'present'
+                                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm scale-105'
+                                        : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-400 hover:text-emerald-600'
+                                    }">
+                                มา
+                            </button>
+                            <button onclick="setAttendanceStatus('${student.id}', 'late')"
+                                    class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                                        st === 'late'
+                                        ? 'bg-amber-500 text-white border-amber-500 shadow-sm scale-105'
+                                        : 'bg-white text-slate-600 border-slate-200 hover:border-amber-400 hover:text-amber-600'
+                                    }">
+                                สาย
+                            </button>
+                            <button onclick="setAttendanceStatus('${student.id}', 'leave')"
+                                    class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                                        st === 'leave'
+                                        ? 'bg-sky-500 text-white border-sky-500 shadow-sm scale-105'
+                                        : 'bg-white text-slate-600 border-slate-200 hover:border-sky-400 hover:text-sky-600'
+                                    }">
+                                ลา
+                            </button>
+                            <button onclick="setAttendanceStatus('${student.id}', 'absent')"
+                                    class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                                        st === 'absent'
+                                        ? 'bg-rose-600 text-white border-rose-600 shadow-sm scale-105'
+                                        : 'bg-white text-slate-600 border-slate-200 hover:border-rose-400 hover:text-rose-600'
+                                    }">
+                                ขาด
+                            </button>
+                        </div>
+                        <!-- Print Status Text -->
+                        <div class="hidden print-only text-center font-semibold">
+                            ${getStatusThaiLabel(st)}
+                        </div>
+                    </td>
+                    <td class="py-3 px-3 sm:px-4">
+                        <input type="text"
+                               value="${escapeHtml(rec.note || '')}"
+                               onchange="setAttendanceNote('${student.id}', this.value)"
+                               placeholder="ระบุหมายเหตุ..."
+                               class="w-full px-2.5 py-1.5 text-xs bg-white/80 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 no-print">
+                        <span class="hidden print-only text-xs">${escapeHtml(rec.note || '-')}</span>
+                    </td>
+                    <td class="py-3 px-3 sm:px-4 text-center ${isManageMode ? '' : 'hidden'} no-print">
+                        <div class="flex items-center justify-center gap-1">
+                            <button onclick="openStudentModal('${student.id}')" title="แก้ไขข้อมูล" class="p-1.5 text-indigo-600 hover:bg-indigo-100 rounded-lg transition">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteStudent('${student.id}')" title="ลบรายชื่อ" class="p-1.5 text-rose-600 hover:bg-rose-100 rounded-lg transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+
+            tbody.innerHTML = rowsHtml;
+            lucide.createIcons();
+        }
+
+        function getStatusThaiLabel(status) {
+            switch (status) {
+                case 'present': return 'มาเรียน';
+                case 'late': return 'มาสาย';
+                case 'leave': return 'ลา';
+                case 'absent': return 'ขาดเรียน';
+                default: return 'ยังไม่เช็ค';
+            }
+        }
+
+        function updateStats() {
+            const dayRecord = getDayRecord();
+            let present = 0, late = 0, leave = 0, absent = 0, unchecked = 0;
+
+            students.forEach(s => {
+                const st = dayRecord[s.id]?.status || '';
+                if (st === 'present') present++;
+                else if (st === 'late') late++;
+                else if (st === 'leave') leave++;
+                else if (st === 'absent') absent++;
+                else unchecked++;
+            });
+
+            document.getElementById('stat-total').textContent = students.length;
+            document.getElementById('stat-present').textContent = present;
+            document.getElementById('stat-late').textContent = late;
+            document.getElementById('stat-leave').textContent = leave;
+            document.getElementById('stat-absent').textContent = absent;
+            document.getElementById('stat-unchecked').textContent = unchecked;
+
+            document.getElementById('header-total-count').textContent = students.length;
+            document.getElementById('footer-room-info').textContent = `${appSettings.roomName} (${students.length} คน)`;
+
+            // Print summary values
+            document.getElementById('print-date-text').textContent = formatThaiDate(currentDate);
+            document.getElementById('print-present').textContent = present;
+            document.getElementById('print-late').textContent = late;
+            document.getElementById('print-leave').textContent = leave;
+            document.getElementById('print-absent').textContent = absent;
+        }
+
+        // ==================== STUDENT CRUD MANAGEMENT ====================
+        function toggleManageMode() {
+            isManageMode = !isManageMode;
+            const bar = document.getElementById('manage-mode-bar');
+            const thManage = document.getElementById('th-manage');
+            const btn = document.getElementById('toggle-manage-btn');
+
+            if (isManageMode) {
+                bar.classList.remove('hidden');
+                thManage.classList.remove('hidden');
+                btn.classList.add('bg-indigo-600', 'text-white');
+                btn.classList.remove('bg-indigo-50', 'text-indigo-700');
+            } else {
+                bar.classList.add('hidden');
+                thManage.classList.add('hidden');
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('bg-indigo-50', 'text-indigo-700');
+            }
+            renderTable();
+        }
+
+        function setModalPhotoPreview(photoDataUrl) {
+            modalTempStudentPhoto = photoDataUrl || '';
+            const previewImg = document.getElementById('modal-student-photo-preview');
+            const placeholder = document.getElementById('modal-student-photo-placeholder');
+            const removeBtn = document.getElementById('modal-remove-photo-btn');
+
+            if (modalTempStudentPhoto) {
+                previewImg.src = modalTempStudentPhoto;
+                previewImg.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                removeBtn.classList.remove('hidden');
+            } else {
+                previewImg.src = '';
+                previewImg.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+                removeBtn.classList.add('hidden');
+            }
+        }
+
+        async function handleModalStudentPhotoChange(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น', 'error');
+                return;
+            }
+
+            try {
+                const compressed = await compressImageFile(file, 200, 0.80, false);
+                setModalPhotoPreview(compressed);
+                showToast('โหลดรูปโปรไฟล์เรียบร้อย กดบันทึกข้อมูลเพื่อยืนยัน', 'info');
+            } catch (err) {
+                showToast('ไม่สามารถโหลดรูปภาพได้', 'error');
+            }
+            event.target.value = '';
+        }
+
+        function removeModalStudentPhoto() {
+            setModalPhotoPreview('');
+        }
+
+        function openStudentModal(studentId = null) {
+            const modal = document.getElementById('student-modal');
+            const titleEl = document.getElementById('student-modal-title').querySelector('span');
+            const origIdInput = document.getElementById('edit-student-original-id');
+            const noInput = document.getElementById('input-student-no');
+            const codeInput = document.getElementById('input-student-code');
+            const nameInput = document.getElementById('input-student-name');
+            const phoneInput = document.getElementById('input-student-phone');
+            const emailInput = document.getElementById('input-student-email');
+
+            if (studentId) {
+                const st = students.find(s => s.id === studentId);
+                if (!st) return;
+                titleEl.textContent = 'แก้ไขข้อมูลส่วนตัวและรูปโปรไฟล์';
+                origIdInput.value = st.id;
+                noInput.value = st.no;
+                codeInput.value = st.code;
+                nameInput.value = st.name;
+                phoneInput.value = st.phone || '';
+                emailInput.value = st.email || '';
+                setModalPhotoPreview(st.photo || '');
+            } else {
+                titleEl.textContent = 'เพิ่มนักศึกษาใหม่';
+                origIdInput.value = '';
+                const maxNo = students.reduce((max, s) => Math.max(max, Number(s.no)), 0);
+                noInput.value = maxNo + 1;
+                codeInput.value = '';
+                nameInput.value = '';
+                phoneInput.value = '';
+                emailInput.value = '';
+                setModalPhotoPreview('');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeStudentModal() {
+            const modal = document.getElementById('student-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveStudent(e) {
+            e.preventDefault();
+            const origId = document.getElementById('edit-student-original-id').value;
+            const no = parseInt(document.getElementById('input-student-no').value, 10);
+            const code = document.getElementById('input-student-code').value.trim();
+            const name = document.getElementById('input-student-name').value.trim();
+            const phone = document.getElementById('input-student-phone').value.trim();
+            const email = document.getElementById('input-student-email').value.trim();
+
+            if (origId) {
+                const idx = students.findIndex(s => s.id === origId);
+                if (idx !== -1) {
+                    const prevStudent = { ...students[idx] };
+                    students[idx] = {
+                        ...students[idx],
+                        no,
+                        code,
+                        name,
+                        phone,
+                        email,
+                        photo: modalTempStudentPhoto
+                    };
+                    if (saveStudentsToStorage()) {
+                        showToast('บันทึกข้อมูลส่วนตัวและรูปโปรไฟล์เรียบร้อยแล้ว', 'success');
+                    } else {
+                        students[idx] = prevStudent;
+                    }
+                }
+            } else {
+                const newId = 's_' + Date.now();
+                students.push({
+                    id: newId,
+                    no,
+                    code,
+                    name,
+                    phone,
+                    email,
+                    photo: modalTempStudentPhoto
+                });
+                if (saveStudentsToStorage()) {
+                    showToast('เพิ่มรายชื่อนักศึกษาใหม่เรียบร้อยแล้ว', 'success');
+                } else {
+                    students.pop();
+                }
+            }
+
+            renderTable();
+            updateStats();
+            closeStudentModal();
+        }
+
+        function deleteStudent(studentId) {
+            const st = students.find(s => s.id === studentId);
+            if (!st) return;
+            openConfirmModal(
+                'ลบรายชื่อนักศึกษา?',
+                `คุณต้องการลบ "${st.name}" (เลขที่ ${st.no}) ออกจากรายชื่อห้องเรียนใช่หรือไม่?`,
+                () => {
+                    students = students.filter(s => s.id !== studentId);
+                    saveStudentsToStorage();
+                    renderTable();
+                    updateStats();
+                    showToast('ลบรายชื่อนักศึกษาเรียบร้อยแล้ว', 'info');
+                }
+            );
+        }
+
+        function confirmResetStudents() {
+            openConfirmModal(
+                'รีเซ็ตรายชื่อกลับเป็นค่าเริ่มต้น?',
+                'รายชื่อนักศึกษาทั้งหมดจะถูกคืนค่าเป็นรายชื่อเดิมของห้อง ชท.2/1 จำนวน 28 คน (ประวัติการเช็คชื่อจะยังคงอยู่)',
+                () => {
+                    students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
+                    saveStudentsToStorage();
+                    renderTable();
+                    updateStats();
+                    showToast('รีเซ็ตรายชื่อนักศึกษา 28 คนเรียบร้อยแล้ว', 'success');
+                }
+            );
+        }
+
+        // ==================== EXPORT CSV & PRINT ====================
+        function exportCSV() {
+            const dayRecord = getDayRecord();
+            const statusMap = {
+                present: 'มาเรียน',
+                late: 'มาสาย',
+                leave: 'ลา',
+                absent: 'ขาดเรียน',
+                '': 'ยังไม่เช็ค'
+            };
+
+            let csvContent = '\uFEFF'; // UTF-8 BOM for Thai support in Excel
+            csvContent += `"รายงานการเช็คชื่อเข้าแถวหน้าเสาธง"\n`;
+            csvContent += `"สถานศึกษา: ${appSettings.collegeName}","ห้องเรียน: ${appSettings.roomName}","วันที่: ${formatThaiDate(currentDate)}"\n\n`;
+            csvContent += `"เลขที่","รหัสนักศึกษา","ชื่อ - นามสกุล","เบอร์โทรศัพท์","อีเมล","สถานะ","หมายเหตุ"\n`;
+
+            students.forEach(s => {
+                const rec = dayRecord[s.id] || { status: '', note: '' };
+                const statusThai = statusMap[rec.status] || 'ยังไม่เช็ค';
+                const noteClean = (rec.note || '').replace(/"/g, '""');
+                const phoneClean = (s.phone || '-').replace(/"/g, '""');
+                const emailClean = (s.email || '-').replace(/"/g, '""');
+                csvContent += `"${s.no}","${s.code}","${s.name}","${phoneClean}","${emailClean}","${statusThai}","${noteClean}"\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `เช็คชื่อเข้าแถว_ชท2-1_${currentDate}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('ดาวน์โหลดไฟล์ CSV เรียบร้อยแล้ว', 'success');
+        }
+
+        function printReport() {
+            updateStats();
+            window.print();
+        }
+
+        // ==================== CUSTOM CONFIRM DIALOG ====================
+        let confirmCallback = null;
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') {
+                confirmCallback();
+            }
+            closeConfirmModal();
+        });
+
+        // ==================== TOAST NOTIFICATIONS ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+
+            const icons = {
+                success: 'check-circle',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i data-lucide="${icons[type] || icons.info}" class="w-4 h-4 flex-shrink-0"></i><span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==================== HISTORICAL ATTENDANCE STATISTICS ====================
+        function openHistoryModal() {
+            const modal = document.getElementById('history-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const monthInput = document.getElementById('history-month-input');
+            if (!monthInput.value && currentDate) {
+                monthInput.value = currentDate.slice(0, 7);
+            }
+            const startInput = document.getElementById('history-start-date');
+            const endInput = document.getElementById('history-end-date');
+            const allDates = getRecordedDates();
+            if (!startInput.value) {
+                startInput.value = allDates.length > 0 ? allDates[0] : currentDate;
+            }
+            if (!endInput.value) {
+                endInput.value = allDates.length > 0 ? allDates[allDates.length - 1] : currentDate;
+            }
+
+            document.getElementById('history-subtitle').textContent = `${appSettings.roomName} • สรุปผลสะสมรายบุคคลและรายวัน`;
+            renderHistoryStats();
+            lucide.createIcons();
+        }
+
+        function closeHistoryModal() {
+            const modal = document.getElementById('history-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleHistoryFilterModeChange() {
+            const mode = document.getElementById('history-filter-mode').value;
+            const monthBox = document.getElementById('history-month-box');
+            const rangeBox = document.getElementById('history-range-box');
+
+            monthBox.classList.add('hidden');
+            monthBox.classList.remove('flex');
+            rangeBox.classList.add('hidden');
+            rangeBox.classList.remove('flex');
+
+            if (mode === 'month') {
+                monthBox.classList.remove('hidden');
+                monthBox.classList.add('flex');
+            } else if (mode === 'range') {
+                rangeBox.classList.remove('hidden');
+                rangeBox.classList.add('flex');
+            }
+            renderHistoryStats();
+        }
+
+        function getRecordedDates() {
+            return Object.keys(attendanceRecords)
+                .filter(dateKey => {
+                    const dayObj = attendanceRecords[dateKey];
+                    if (!dayObj) return false;
+                    return Object.values(dayObj).some(rec => rec && rec.status !== '');
+                })
+                .sort();
+        }
+
+        function getFilteredHistoryDates() {
+            const allDates = getRecordedDates();
+            const mode = document.getElementById('history-filter-mode').value;
+
+            if (mode === 'month') {
+                const selectedMonth = document.getElementById('history-month-input').value;
+                if (!selectedMonth) return allDates;
+                return allDates.filter(d => d.startsWith(selectedMonth));
+            }
+            if (mode === 'range') {
+                const start = document.getElementById('history-start-date').value;
+                const end = document.getElementById('history-end-date').value;
+                return allDates.filter(d => {
+                    if (start && d < start) return false;
+                    if (end && d > end) return false;
+                    return true;
+                });
+            }
+            return allDates;
+        }
+
+        function jumpToRecordedDate(dateStr) {
+            currentDate = dateStr;
+            document.getElementById('attendance-date').value = dateStr;
+            closeHistoryModal();
+            renderTable();
+            updateStats();
+            showToast(`เปิดข้อมูลการเช็คชื่อวันที่ ${formatThaiDate(dateStr)}`, 'info');
+        }
+
+        function renderHistoryStats() {
+            const filteredDates = getFilteredHistoryDates();
+            const chipsContainer = document.getElementById('recorded-dates-chips');
+
+            if (filteredDates.length === 0) {
+                chipsContainer.innerHTML = `<span class="text-xs text-slate-400 italic">ยังไม่มีข้อมูลในช่วงเวลานี้</span>`;
+            } else {
+                chipsContainer.innerHTML = filteredDates.slice().reverse().map(d => {
+                    const isCurrent = d === currentDate;
+                    return `
+                        <button onclick="jumpToRecordedDate('${d}')" title="คลิกเพื่อเปิดเช็คชื่อวันนี้"
+                                class="px-2.5 py-1 rounded-lg text-[11px] font-medium border transition whitespace-nowrap ${
+                                    isCurrent
+                                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                                    : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-400 hover:text-indigo-700'
+                                }">
+                            ${formatShortThaiDate(d)}
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            let sumPresent = 0, sumLate = 0, sumLeave = 0, sumAbsent = 0;
+            let totalStudentPercent = 0;
+
+            const sortedStudents = [...students].sort((a, b) => Number(a.no) - Number(b.no));
+
+            const rowsHtml = sortedStudents.map(student => {
+                let p = 0, l = 0, lv = 0, ab = 0;
+
+                filteredDates.forEach(dateKey => {
+                    const rec = attendanceRecords[dateKey] && attendanceRecords[dateKey][student.id];
+                    if (rec && rec.status) {
+                        if (rec.status === 'present') p++;
+                        else if (rec.status === 'late') l++;
+                        else if (rec.status === 'leave') lv++;
+                        else if (rec.status === 'absent') ab++;
+                    }
+                });
+
+                sumPresent += p;
+                sumLate += l;
+                sumLeave += lv;
+                sumAbsent += ab;
+
+                const checkedDays = p + l + lv + ab;
+                const attendedDays = p + l;
+                const rate = checkedDays > 0 ? Math.round((attendedDays / checkedDays) * 100) : 0;
+                totalStudentPercent += rate;
+
+                let barColor = 'bg-emerald-500';
+                let badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                let statusText = 'ผ่านเกณฑ์';
+
+                if (checkedDays === 0) {
+                    barColor = 'bg-slate-300';
+                    badgeClass = 'bg-slate-100 text-slate-500 border-slate-200';
+                    statusText = 'ไม่มีข้อมูล';
+                } else if (rate < 60) {
+                    barColor = 'bg-rose-500';
+                    badgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
+                    statusText = 'เสี่ยงหมดสิทธิ์';
+                } else if (rate < 80) {
+                    barColor = 'bg-amber-500';
+                    badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
+                    statusText = 'เฝ้าระวัง';
+                }
+
+                const miniAvatar = student.photo
+                    ? `<img src="${student.photo}" alt="" class="w-8 h-8 rounded-full object-cover border border-slate-200 flex-shrink-0">`
+                    : `<div class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center justify-center flex-shrink-0 border border-indigo-100">${escapeHtml(getStudentInitials(student.name))}</div>`;
+
+                return `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="py-2.5 px-3 text-center font-bold text-slate-700">${student.no}</td>
+                        <td class="py-2.5 px-3 font-mono text-xs text-slate-600">${escapeHtml(student.code)}</td>
+                        <td class="py-2.5 px-3">
+                            <div class="flex items-center gap-2.5">
+                                ${miniAvatar}
+                                <div>
+                                    <div class="font-medium text-slate-800">${escapeHtml(student.name)}</div>
+                                    ${(student.phone || student.email) ? `
+                                        <div class="text-[11px] text-slate-500 flex flex-wrap gap-x-2">
+                                            ${student.phone ? `<span>โทร: ${escapeHtml(student.phone)}</span>` : ''}
+                                            ${student.email ? `<span>อีเมล: ${escapeHtml(student.email)}</span>` : ''}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-2 text-center font-semibold text-emerald-600">${p}</td>
+                        <td class="py-2.5 px-2 text-center font-semibold text-amber-600">${l}</td>
+                        <td class="py-2.5 px-2 text-center font-semibold text-sky-600">${lv}</td>
+                        <td class="py-2.5 px-2 text-center font-semibold text-rose-600">${ab}</td>
+                        <td class="py-2.5 px-3">
+                            <div class="flex items-center justify-between text-xs mb-1">
+                                <span class="font-bold text-slate-800">${rate}%</span>
+                                <span class="px-1.5 py-0.5 rounded border text-[10px] font-medium ${badgeClass}">${statusText}</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div class="${barColor} h-full rounded-full transition-all" style="width: ${rate}%"></div>
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-3 text-center">
+                            <button onclick="openStudentDailyLog('${student.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium transition">
+                                <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i> ดูรายวัน
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const avgRate = students.length > 0 && filteredDates.length > 0
+                ? Math.round(totalStudentPercent / students.length)
+                : 0;
+
+            document.getElementById('hist-total-days').textContent = filteredDates.length;
+            document.getElementById('hist-avg-rate').textContent = `${avgRate}%`;
+            document.getElementById('hist-sum-present').textContent = sumPresent;
+            document.getElementById('hist-sum-late').textContent = sumLate;
+            document.getElementById('hist-sum-leave').textContent = sumLeave;
+            document.getElementById('hist-sum-absent').textContent = sumAbsent;
+            document.getElementById('history-table-body').innerHTML = rowsHtml;
+            lucide.createIcons();
+        }
+
+        function openStudentDailyLog(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+
+            const filteredDates = getFilteredHistoryDates().slice().reverse();
+            document.getElementById('student-log-title').textContent = `เลขที่ ${student.no} • ${student.name}`;
+            document.getElementById('student-log-subtitle').textContent = `รหัส ${student.code}${student.phone ? ' • โทร ' + student.phone : ''}${student.email ? ' • ' + student.email : ''}`;
+
+            const avatarContainer = document.getElementById('student-log-avatar');
+            if (student.photo) {
+                avatarContainer.innerHTML = `<img src="${student.photo}" alt="" class="w-full h-full object-cover">`;
+            } else {
+                avatarContainer.innerHTML = `<span class="text-sm font-bold text-amber-300">${escapeHtml(getStudentInitials(student.name))}</span>`;
+            }
+
+            const statusBadgeMap = {
+                present: '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">มาเรียน</span>',
+                late: '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">มาสาย</span>',
+                leave: '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">ลา</span>',
+                absent: '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">ขาดเรียน</span>',
+                '': '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500">ยังไม่เช็ค</span>'
+            };
+
+            const bodyEl = document.getElementById('student-log-body');
+            if (filteredDates.length === 0) {
+                bodyEl.innerHTML = `<p class="text-center text-slate-400 py-8">ยังไม่มีประวัติการบันทึกในช่วงเวลาที่เลือก</p>`;
+            } else {
+                bodyEl.innerHTML = filteredDates.map(dateKey => {
+                    const rec = (attendanceRecords[dateKey] && attendanceRecords[dateKey][student.id]) || { status: '', note: '' };
+                    return `
+                        <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/60">
+                            <div>
+                                <div class="font-semibold text-slate-800">${formatThaiDate(dateKey)}</div>
+                                ${rec.note ? `<div class="text-xs text-slate-500 mt-0.5">หมายเหตุ: ${escapeHtml(rec.note)}</div>` : ''}
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${statusBadgeMap[rec.status || '']}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const modal = document.getElementById('student-log-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeStudentLogModal() {
+            const modal = document.getElementById('student-log-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function exportHistoryCSV() {
+            const filteredDates = getFilteredHistoryDates();
+            let csvContent = '\uFEFF';
+            csvContent += `"รายงานสถิติการเข้าแถวหน้าเสาธงย้อนหลัง"\n`;
+            csvContent += `"สถานศึกษา: ${appSettings.collegeName}","ห้องเรียน: ${appSettings.roomName}","จำนวนวันที่เช็คชื่อ: ${filteredDates.length} วัน"\n\n`;
+            csvContent += `"เลขที่","รหัสนักศึกษา","ชื่อ - นามสกุล","เบอร์โทรศัพท์","อีเมล","มาเรียน (ครั้ง)","มาสาย (ครั้ง)","ลา (ครั้ง)","ขาดเรียน (ครั้ง)","เปอร์เซ็นต์เข้าแถว (%)"\n`;
+
+            students.forEach(s => {
+                let p = 0, l = 0, lv = 0, ab = 0;
+                filteredDates.forEach(d => {
+                    const rec = attendanceRecords[d] && attendanceRecords[d][s.id];
+                    if (rec && rec.status) {
+                        if (rec.status === 'present') p++;
+                        else if (rec.status === 'late') l++;
+                        else if (rec.status === 'leave') lv++;
+                        else if (rec.status === 'absent') ab++;
+                    }
+                });
+                const checked = p + l + lv + ab;
+                const rate = checked > 0 ? Math.round(((p + l) / checked) * 100) : 0;
+                csvContent += `"${s.no}","${s.code}","${s.name}","${s.phone || '-'}","${s.email || '-'}","${p}","${l}","${lv}","${ab}","${rate}%"\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `สถิติเข้าแถวย้อนหลัง_ชท2-1.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('ดาวน์โหลดไฟล์สถิติย้อนหลัง CSV เรียบร้อยแล้ว', 'success');
+        }
+
+        // ==================== UTILITY FUNCTIONS ====================
+        function formatThaiDate(dateStr) {
+            if (!dateStr) return '';
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const thaiMonths = [
+                'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+                'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+            ];
+            return `${d} ${thaiMonths[m - 1]} ${y + 543}`;
+        }
+
+        function formatShortThaiDate(dateStr) {
+            if (!dateStr) return '';
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const shortMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            return `${d} ${shortMonths[m - 1]} ${String(y + 543).slice(-2)}`;
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
